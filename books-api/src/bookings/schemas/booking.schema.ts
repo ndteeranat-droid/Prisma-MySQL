@@ -17,17 +17,22 @@ export const DateStringSchema = z
 
 const BaseBookingSchema = z.object({
   room: BookingRoomSchema,
+  bookingCode: z
+    .string()
+    .trim()
+    .min(1, 'ต้องระบุรหัสการจอง bookingCode')
+    .max(20, 'bookingCode ต้องยาวไม่เกิน 20 อักขระ'),
   bookedBy: z
     .string()
     .trim()
     .min(1, 'ต้องระบุชื่อผู้จอง')
-    .max(80, 'ชื่อผู้จองต้องไม่เกิน 80 ตัวอักษร'),
+    .max(100, 'ชื่อผู้จองต้องไม่เกิน 100 อักขระ'),
   date: DateStringSchema,
   startHour: z
     .number()
     .int('startHour ต้องเป็นจำนวนเต็ม')
-    .min(8, 'startHour ต้องอยู่ระหว่าง 8 ถึง 18')
-    .max(18, 'startHour ต้องอยู่ระหว่าง 8 ถึง 18'),
+    .min(8, 'startHour ต้องอยู่ระหว่าง 8 ถึง 20')
+    .max(20, 'startHour ต้องอยู่ระหว่าง 8 ถึง 20'),
   hours: z
     .number()
     .int('hours ต้องเป็นจำนวนเต็ม')
@@ -85,7 +90,22 @@ export const SearchBookingsSchema = z.object({
     .min(1, 'ต้องระบุคำค้น q ใน Query String'),
 });
 
+export const BookingIdSchema = z.object({
+  id: z
+    .string()
+    .regex(/^-?\d+$/, 'id ต้องเป็นจำนวนเต็ม')
+    .transform(Number)
+    .pipe(
+      z
+        .number()
+        .int()
+        .min(-2_147_483_648, 'id อยู่นอกช่วงของชนิด INT')
+        .max(2_147_483_647, 'id อยู่นอกช่วงของชนิด INT'),
+    ),
+});
+
 export type CreateBookingDto = z.infer<typeof CreateBookingSchema>;
 export type UpdateBookingDto = z.infer<typeof UpdateBookingSchema>;
 export type QueryBookingsDto = z.infer<typeof QueryBookingsSchema>;
 export type SearchBookingsDto = z.infer<typeof SearchBookingsSchema>;
+export type BookingIdDto = z.infer<typeof BookingIdSchema>;

@@ -1,101 +1,74 @@
-@host = http://localhost:3000/v1
+@baseUrl = http://localhost:3000/v1/bookings
 
-### 1. ดูรายการจองทั้งหมด (ค่าเริ่มต้น page=1, limit=10)
-GET {{host}}/bookings
+### แสดงรายการ (200)
+GET {{baseUrl}}?page=1&limit=5
 
-### 2. ดูรายการจองแบบกรอง room + date + pagination
-GET {{host}}/bookings?room=R301&date=2026-12-10&page=1&limit=5
+### กรองตามห้อง (200)
+GET {{baseUrl}}?room=R301
 
-### 3. ค้นหาการจองด้วยคำค้น q
-GET {{host}}/bookings/search?q=Somchai
+### ค้นหาการจอง (200)
+GET {{baseUrl}}/search?q=Teeranat
 
-### 4. ดูรายการจองเดียว (200)
-GET {{host}}/bookings/1
-
-### 5. จองห้องประชุมสำเร็จ (201)
-POST {{host}}/bookings
+### เพิ่มการจองใหม่ (201)
+# @name createBooking
+POST {{baseUrl}}
 Content-Type: application/json
 
 {
   "room": "R301",
-  "bookedBy": "สมชาย ใจดี",
+  "bookingCode": "BK-901",
+  "bookedBy": "Arthavit Changkamanon",
   "date": "2026-12-20",
   "startHour": 14,
   "hours": 2
 }
 
-### 6. ป้องกัน Mass Assignment: แอบส่ง id เข้ามาทาง POST (id ถูกตัดทิ้ง และได้ id ใหม่)
-POST {{host}}/bookings
-Content-Type: application/json
-
-{
-  "id": 1,
-  "room": "R402",
-  "bookedBy": "สมหญิง รักเรียน",
-  "date": "2026-12-21",
-  "startHour": 16,
-  "hours": 4
-}
-
-### 7. แก้ไขการจองสำเร็จ (200)
-PATCH {{host}}/bookings/1
-Content-Type: application/json
-
-{
-  "hours": 3
-}
-
-### 8. ยกเลิกการจอง (204)
-DELETE {{host}}/bookings/2
-
-### --- กรณีส่งข้อมูลผิดพลาด (อย่างน้อย 6 กรณีที่แตกต่างกัน) ---
-
-### Error 1: Query room นอกรายการ และ date ไม่มีจริงในปฏิทิน (400 พร้อม errors)
-GET {{host}}/bookings?room=R999&date=2026-02-31
-
-### Error 2: Query page=0 และ limit=100 (400 พร้อม errors)
-GET {{host}}/bookings?page=0&limit=100
-
-### Error 3: Search ไม่ส่ง q หรือส่ง q เป็นช่องว่าง (400 พร้อม errors)
-GET {{host}}/bookings/search?q=
-
-### Error 4: GET /:id ด้วยข้อความที่ไม่ใช่ตัวเลข - ParseIntPipe (400 มาตรฐาน NestJS)
-GET {{host}}/bookings/abc
-
-### Error 5: POST วันที่ไม่มีอยู่จริงตามปฏิทิน 2026-02-31 (400)
-POST {{host}}/bookings
-Content-Type: application/json
-
-{
-  "room": "R301",
-  "bookedBy": "ผู้ทดสอบ",
-  "date": "2026-02-31",
-  "startHour": 10,
-  "hours": 2
-}
-
-### Error 6: POST ผิดกฎข้ามเขตข้อมูล startHour + hours เกิน 20 (18 + 3 = 21) (400)
-POST {{host}}/bookings
+### เพิ่มการจองด้วย bookingCode ซ้ำ (409)
+POST {{baseUrl}}
 Content-Type: application/json
 
 {
   "room": "R302",
-  "bookedBy": "ผู้ทดสอบ",
-  "date": "2026-12-22",
-  "startHour": 18,
-  "hours": 3
+  "bookingCode": "BK-901",
+  "bookedBy": "Duplicate Tester",
+  "date": "2026-12-20",
+  "startHour": 10,
+  "hours": 2
 }
 
-### Error 7: PATCH ด้วย Body ว่าง {} (400)
-PATCH {{host}}/bookings/1
-Content-Type: application/json
-
-{}
-
-### Error 8: PATCH แอบส่ง id เข้ามา (400 แบบ .strict())
-PATCH {{host}}/bookings/1
+### เวลาสิ้นสุดเกิน 20 นาฬิกา (400)
+POST {{baseUrl}}
 Content-Type: application/json
 
 {
-  "id": 99
+  "room": "R301",
+  "bookingCode": "BK-BAD",
+  "bookedBy": "Late Booker",
+  "date": "2026-12-20",
+  "startHour": 18,
+  "hours": 4
 }
+
+### ส่ง id ไม่ใช่ตัวเลข (400)
+GET {{baseUrl}}/abc
+
+### อ่านรายการที่ไม่มีอยู่ (404)
+GET {{baseUrl}}/999999
+
+### แก้ไขการจองให้เวลาสิ้นสุดเกิน 20 นาฬิกา (400)
+PATCH {{baseUrl}}/{{createBooking.response.body.$.id}}
+Content-Type: application/json
+
+{ "startHour": 19, "hours": 3 }
+
+### แก้ไขการจองที่สร้าง (200)
+PATCH {{baseUrl}}/{{createBooking.response.body.$.id}}
+Content-Type: application/json
+
+{ "hours": 3 }
+
+### ลบการจองที่สร้าง (204)
+DELETE {{baseUrl}}/{{createBooking.response.body.$.id}}
+
+### ยืนยันว่าลบแล้ว (404)
+GET {{baseUrl}}/{{createBooking.response.body.$.id}}

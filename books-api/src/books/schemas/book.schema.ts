@@ -17,6 +17,15 @@ export const CreateBookSchema = z.object({ // schema สำหรับตรว
   price: z.number().int('ราคาต้องเป็นจำนวนเต็ม') // ราคาต้องเป็นจำนวนเต็ม
     .min(0, 'ราคาต้องไม่ติดลบ').max(10000), // ราคาต้องอยู่ระหว่าง 0 ถึง 10000
   year: z.number().int().min(2500).max(2600), // ปีพิมพ์ต้องเป็นจำนวนเต็มระหว่าง 2500 ถึง 2600
+  isbn: z.string().trim()
+    .min(1, 'isbn ต้องไม่เป็นข้อความว่าง')
+    .max(17, 'isbn ต้องยาวไม่เกิน 17 อักขระ')
+    .optional(),
+  stock: z.number()
+    .int('stock ต้องเป็นจำนวนเต็ม')
+    .min(0, 'stock ต้องไม่ติดลบ')
+    .max(2_147_483_647, 'stock เกินค่าสูงสุดของชนิด INT')
+    .optional(),
 });
 
 export const UpdateBookSchema = CreateBookSchema // schema สำหรับแก้ไขข้อมูลหนังสือแบบบางส่วน
@@ -48,10 +57,14 @@ export const SearchBooksSchema = z.object({ // schema สำหรับตร�
 });
 
 export const BookIdSchema = z.object({ // schema สำหรับรับ params object ที่มี property ชื่อ `id`
-  id: z.coerce // แปลง `id` จาก string ใน URL param เป็นตัวเลข
-    .number()
-    .int('id ต้องเป็นจำนวนเต็ม') // บังคับเป็นจำนวนเต็ม
-    .positive('id ต้องเป็นจำนวนเต็มบวก'), // บังคับให้มากกว่า 0
+  id: z.string()
+    .regex(/^-?\d+$/, 'id ต้องเป็นจำนวนเต็ม')
+    .transform(Number)
+    .pipe(
+      z.number().int()
+        .min(-2_147_483_648, 'id อยู่นอกช่วงของชนิด INT')
+        .max(2_147_483_647, 'id อยู่นอกช่วงของชนิด INT'),
+    ),
 });
 
 export type CreateBookDto = z.infer<typeof CreateBookSchema>; // สร้าง type สำหรับข้อมูลสร้างหนังสือ

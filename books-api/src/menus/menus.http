@@ -1,104 +1,74 @@
-@host = http://localhost:3000/v1
+@baseUrl = http://localhost:3000/v1/menus
 
-### 1. ดูรายการอาหารทั้งหมด (ค่าเริ่มต้น page=1, limit=10)
-GET {{host}}/menus
+### แสดงรายการ (200)
+GET {{baseUrl}}?page=1&limit=5
 
-### 2. ดูรายการแบบกรอง category + maxPrice + pagination
-GET {{host}}/menus?category=rice&maxPrice=80&page=1&limit=5
+### กรองตามหมวดหมู่และราคาสูงสุด (200)
+GET {{baseUrl}}?category=rice&maxPrice=50
 
-### 3. ทดสอบ maxPrice ว่าง (ต้องไม่ถูกแปลงเป็น 0)
-GET {{host}}/menus?maxPrice=
+### ค้นหาเมนู (200)
+GET {{baseUrl}}/search?q=กะเพรา
 
-### 4. ค้นหาเมนูด้วยคำค้น q
-GET {{host}}/menus/search?q=กะเพรา
-
-### 5. ดูรายการอาหารเดียว (200)
-GET {{host}}/menus/1
-
-### 6. เพิ่มเมนูสำเร็จ (201)
-POST {{host}}/menus
+### เพิ่มเมนูใหม่ (201)
+# @name createMenu
+POST {{baseUrl}}
 Content-Type: application/json
 
 {
-  "name": "ข้าวหมูกรอบ",
+  "name": "ข้าวผัดต้มยำกุ้ง",
+  "sku": "MN-901",
   "shop": "ป้าแดงตามสั่ง",
   "category": "rice",
-  "price": 55,
+  "price": 65,
+  "spicyLevel": 3
+}
+
+### เพิ่มเมนูด้วย sku ซ้ำ (409)
+POST {{baseUrl}}
+Content-Type: application/json
+
+{
+  "name": "เมนูทดสอบ SKU ซ้ำ",
+  "sku": "MN-901",
+  "shop": "ป้าแดงตามสั่ง",
+  "category": "rice",
+  "price": 50,
   "spicyLevel": 1
 }
 
-### 7. ป้องกัน Mass Assignment: แอบส่ง id เข้ามาทาง POST (id ถูกตัดทิ้ง และได้ id ใหม่)
-POST {{host}}/menus
+### ข้อมูลผิดรูปแบบ: drink เผ็ดเกิน 0 (400)
+POST {{baseUrl}}
 Content-Type: application/json
 
 {
-  "id": 1,
-  "name": "ชาเขียวเย็น",
+  "name": "ชาเย็นเผ็ด",
+  "sku": "MN-BAD",
   "shop": "Cafe Maejo",
   "category": "drink",
   "price": 40,
-  "spicyLevel": 0
+  "spicyLevel": 3
 }
 
-### 8. แก้ไขเมนูสำเร็จ (200)
-PATCH {{host}}/menus/1
+### ส่ง id ไม่ใช่ตัวเลข (400)
+GET {{baseUrl}}/abc
+
+### แก้ไขรายการที่ไม่มีอยู่ (404)
+PATCH {{baseUrl}}/999999
 Content-Type: application/json
 
-{
-  "price": 50
-}
+{ "price": 55 }
 
-### 9. ลบเมนู (204)
-DELETE {{host}}/menus/2
+### ลบรายการที่ไม่มีอยู่ (404)
+DELETE {{baseUrl}}/999999
 
-### --- กรณีส่งข้อมูลผิดพลาด (อย่างน้อย 6 กรณีที่แตกต่างกัน) ---
-
-### Error 1: Query maxPrice ติดลบ และ page=0 (400 พร้อม errors)
-GET {{host}}/menus?maxPrice=-10&page=0
-
-### Error 2: Query category นอกรายการที่กำหนด (400 พร้อม errors)
-GET {{host}}/menus?category=snack
-
-### Error 3: Search ไม่ส่ง q หรือส่ง q เป็นช่องว่าง (400 พร้อม errors)
-GET {{host}}/menus/search?q=
-
-### Error 4: GET /:id ด้วยข้อความที่ไม่ใช่ตัวเลข - ParseIntPipe (400 มาตรฐาน NestJS)
-GET {{host}}/menus/abc
-
-### Error 5: POST ราคาต่ำกว่า 10 และ spicyLevel เกิน 5 (400)
-POST {{host}}/menus
+### แก้ไขเมนูที่สร้าง (200)
+PATCH {{baseUrl}}/{{createMenu.response.body.$.id}}
 Content-Type: application/json
 
-{
-  "name": "ข้าวเปล่า",
-  "shop": "ป้าแดงตามสั่ง",
-  "category": "rice",
-  "price": 5,
-  "spicyLevel": 7
-}
+{ "price": 70, "spicyLevel": 4 }
 
-### Error 6: POST ผิดกฎข้ามเขตข้อมูล category='drink' แต่ spicyLevel ไม่ใช่ 0 (400)
-POST {{host}}/menus
-Content-Type: application/json
+### ลบเมนูที่สร้าง (204)
+DELETE {{baseUrl}}/{{createMenu.response.body.$.id}}
 
-{
-  "name": "โกโก้เย็น",
-  "shop": "Cafe Maejo",
-  "category": "drink",
-  "price": 45,
-  "spicyLevel": 2
-}
-
-### Error 7: PATCH ด้วย Body ว่าง {} (400)
-PATCH {{host}}/menus/1
-Content-Type: application/json
-
-{}
-
-### Error 8: PATCH แอบส่ง id เข้ามา (400 แบบ .strict())
-PATCH {{host}}/menus/1
-Content-Type: application/json
-
-{
-  "id": 99
-}
+### ยืนยันว่าลบแล้ว (404)
+GET {{baseUrl}}/{{createMenu.response.body.$.id}}

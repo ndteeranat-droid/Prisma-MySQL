@@ -5,7 +5,6 @@ import {
   Get,
   HttpCode,
   Param,
-  ParseIntPipe,
   Patch,
   Post,
   Query,
@@ -13,10 +12,12 @@ import {
 import { ZodValidationPipe } from '../common/pipes/zod-validation.pipe.js';
 import { BookingsService } from './bookings.service.js';
 import {
+  BookingIdSchema,
   CreateBookingSchema,
   QueryBookingsSchema,
   SearchBookingsSchema,
   UpdateBookingSchema,
+  type BookingIdDto,
   type CreateBookingDto,
   type QueryBookingsDto,
   type SearchBookingsDto,
@@ -40,15 +41,17 @@ export class BookingsController {
   }
 
   @Get('search')
-  search(
+  async search(
     @Query(new ZodValidationPipe(SearchBookingsSchema))
     query: SearchBookingsDto,
   ) {
-    return { data: this.bookingsService.search(query.q) };
+    return { data: await this.bookingsService.search(query.q) };
   }
 
   @Get(':id')
-  findOne(@Param('id', ParseIntPipe) id: number) {
+  findOne(
+    @Param(new ZodValidationPipe(BookingIdSchema)) { id }: BookingIdDto,
+  ) {
     return this.bookingsService.findOne(id);
   }
 
@@ -61,7 +64,7 @@ export class BookingsController {
 
   @Patch(':id')
   update(
-    @Param('id', ParseIntPipe) id: number,
+    @Param(new ZodValidationPipe(BookingIdSchema)) { id }: BookingIdDto,
     @Body(new ZodValidationPipe(UpdateBookingSchema)) dto: UpdateBookingDto,
   ) {
     return this.bookingsService.update(id, dto);
@@ -69,7 +72,9 @@ export class BookingsController {
 
   @Delete(':id')
   @HttpCode(204)
-  remove(@Param('id', ParseIntPipe) id: number): void {
-    this.bookingsService.remove(id);
+  async remove(
+    @Param(new ZodValidationPipe(BookingIdSchema)) { id }: BookingIdDto,
+  ): Promise<void> {
+    await this.bookingsService.remove(id);
   }
 }

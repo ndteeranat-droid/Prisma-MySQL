@@ -16,6 +16,11 @@ const BaseMenuSchema = z.object({
     .trim()
     .min(1, 'ต้องระบุชื่อเมนู')
     .max(120, 'ชื่อเมนูต้องไม่เกิน 120 อักขระ'),
+  sku: z
+    .string()
+    .trim()
+    .min(1, 'ต้องระบุรหัสสินค้า sku')
+    .max(20, 'sku ต้องยาวไม่เกิน 20 อักขระ'),
   shop: z
     .string()
     .trim()
@@ -24,8 +29,7 @@ const BaseMenuSchema = z.object({
   category: MenuCategorySchema,
   price: z
     .number()
-    .int('ราคาต้องเป็นจำนวนเต็ม')
-    .min(10, 'ราคาต้องตั้งแต่ 10 บาทขึ้นไป')
+    .min(0, 'ราคาต้องไม่ติดลบ')
     .max(500, 'ราคาต้องไม่เกิน 500 บาท'),
   spicyLevel: z
     .number()
@@ -66,7 +70,6 @@ export const QueryMenusSchema = z.object({
     (v) => (v === '' ? undefined : v),
     z.coerce
       .number()
-      .int('maxPrice ต้องเป็นจำนวนเต็ม')
       .min(0, 'maxPrice ต้องตั้งแต่ 0 ขึ้นไป')
       .optional(),
   ),
@@ -90,7 +93,22 @@ export const SearchMenusSchema = z.object({
     .min(1, 'ต้องระบุคำค้น q ใน Query String'),
 });
 
+export const MenuIdSchema = z.object({
+  id: z
+    .string()
+    .regex(/^-?\d+$/, 'id ต้องเป็นจำนวนเต็ม')
+    .transform(Number)
+    .pipe(
+      z
+        .number()
+        .int()
+        .min(-2_147_483_648, 'id อยู่นอกช่วงของชนิด INT')
+        .max(2_147_483_647, 'id อยู่นอกช่วงของชนิด INT'),
+    ),
+});
+
 export type CreateMenuDto = z.infer<typeof CreateMenuSchema>;
 export type UpdateMenuDto = z.infer<typeof UpdateMenuSchema>;
 export type QueryMenusDto = z.infer<typeof QueryMenusSchema>;
 export type SearchMenusDto = z.infer<typeof SearchMenusSchema>;
+export type MenuIdDto = z.infer<typeof MenuIdSchema>;

@@ -1,23 +1,81 @@
-@host = http://localhost:3000/v1
-### ทดลองที่ 1: ส่ง price เป็นข้อความ และส่ง year เป็นค่าติดลบ
-POST {{host}}/books
+@baseUrl = http://localhost:3000/v1/books
+
+### แสดงรายการ (200)
+GET {{baseUrl}}?page=1&limit=5
+
+### กรองตามหมวดหมู่ (200)
+GET {{baseUrl}}?category=programming&page=1&limit=5
+
+### ค้นหาจากชื่อเรื่องหรือชื่อผู้แต่ง (200)
+GET {{baseUrl}}/search?q=สถาปัตยกรรม
+
+### เพิ่มหนังสือใหม่ด้วย ISBN ใหม่ (201)
+# @name createBook
+POST {{baseUrl}}
 Content-Type: application/json
+
 {
-  "title": "",
-  "author": "ผู้ทดสอบ",
-  "category": "unknown_cat",
-  "price": "แพงมาก",
-  "year": -99
+  "title": "สถาปัตยกรรมระบบฝั่งเซิร์ฟเวอร์",
+  "author": "อรรถวิท ชังคมานนท์",
+  "category": "programming",
+  "price": 450,
+  "year": 2569,
+  "isbn": "9780000000001",
+  "stock": 2
 }
-### ทดลองที่ 2: แอบส่งเขตข้อมูล id และ role เข้ามาพร้อมข้อมูลหนังสือ
-POST {{host}}/books
+
+### เพิ่มหนังสือด้วย ISBN เดิมซ้ำ (409)
+POST {{baseUrl}}
 Content-Type: application/json
+
 {
-  "id": 1,
-  "title": "หนังสือแทรกแซงรหัส",
+  "title": "หนังสือทดสอบ ISBN ซ้ำ",
   "author": "ผู้ทดสอบ",
   "category": "programming",
   "price": 300,
-  "year": 2567,
-  "isVerified": true
+  "year": 2569,
+  "isbn": "9780000000001",
+  "stock": 1
 }
+
+### ส่ง price เป็นข้อความ (400)
+POST {{baseUrl}}
+Content-Type: application/json
+
+{
+  "title": "หนังสือข้อมูลผิด",
+  "author": "ผู้ทดสอบ",
+  "category": "programming",
+  "price": "แพงมาก",
+  "year": 2569
+}
+
+### ส่ง id ไม่ใช่ตัวเลข (400)
+GET {{baseUrl}}/abc
+
+### อ่านรายการที่ไม่มีอยู่ (404)
+GET {{baseUrl}}/999999
+
+### แก้ไขรายการที่ไม่มีอยู่ (404)
+PATCH {{baseUrl}}/999999
+Content-Type: application/json
+
+{ "price": 460 }
+
+### ลบรายการที่ไม่มีอยู่ (404)
+DELETE {{baseUrl}}/999999
+
+### อ่านกลับก่อนและหลังเริ่ม NestJS ใหม่ (200)
+GET {{baseUrl}}/{{createBook.response.body.$.id}}
+
+### แก้ไขบางเขตข้อมูล (200)
+PATCH {{baseUrl}}/{{createBook.response.body.$.id}}
+Content-Type: application/json
+
+{ "price": 460, "stock": 3 }
+
+### ลบหลังทดสอบการคงอยู่ของข้อมูล (204)
+DELETE {{baseUrl}}/{{createBook.response.body.$.id}}
+
+### ยืนยันว่าลบแล้ว (404)
+GET {{baseUrl}}/{{createBook.response.body.$.id}}

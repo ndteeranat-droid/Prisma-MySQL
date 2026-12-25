@@ -5,7 +5,6 @@ import {
   Get,
   HttpCode,
   Param,
-  ParseIntPipe,
   Patch,
   Post,
   Query,
@@ -14,10 +13,12 @@ import { ZodValidationPipe } from '../common/pipes/zod-validation.pipe.js';
 import { MenusService } from './menus.service.js';
 import {
   CreateMenuSchema,
+  MenuIdSchema,
   QueryMenusSchema,
   SearchMenusSchema,
   UpdateMenuSchema,
   type CreateMenuDto,
+  type MenuIdDto,
   type QueryMenusDto,
   type SearchMenusDto,
   type UpdateMenuDto,
@@ -40,14 +41,14 @@ export class MenusController {
   }
 
   @Get('search')
-  search(
+  async search(
     @Query(new ZodValidationPipe(SearchMenusSchema)) query: SearchMenusDto,
   ) {
-    return { data: this.menusService.search(query.q) };
+    return { data: await this.menusService.search(query.q) };
   }
 
   @Get(':id')
-  findOne(@Param('id', ParseIntPipe) id: number) {
+  findOne(@Param(new ZodValidationPipe(MenuIdSchema)) { id }: MenuIdDto) {
     return this.menusService.findOne(id);
   }
 
@@ -60,7 +61,7 @@ export class MenusController {
 
   @Patch(':id')
   update(
-    @Param('id', ParseIntPipe) id: number,
+    @Param(new ZodValidationPipe(MenuIdSchema)) { id }: MenuIdDto,
     @Body(new ZodValidationPipe(UpdateMenuSchema)) dto: UpdateMenuDto,
   ) {
     return this.menusService.update(id, dto);
@@ -68,7 +69,9 @@ export class MenusController {
 
   @Delete(':id')
   @HttpCode(204)
-  remove(@Param('id', ParseIntPipe) id: number): void {
-    this.menusService.remove(id);
+  async remove(
+    @Param(new ZodValidationPipe(MenuIdSchema)) { id }: MenuIdDto,
+  ): Promise<void> {
+    await this.menusService.remove(id);
   }
 }
